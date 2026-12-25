@@ -34,7 +34,10 @@ function Get-KalaiFile($Url, $Path, $Hash, $Publisher) {
 
 function Find-KalaiPython {
     $probe = 'import sys,ssl,zipfile;sys.exit(sys.version_info<(3,11))'
-    $candidates = @("$env:LOCALAPPDATA\Programs\Python\Python314\python.exe")
+    $candidates = @("$env:LOCALAPPDATA\Programs\Python\Python314\python.exe",
+                    "$env:LOCALAPPDATA\Programs\Python\Python314-arm64\python.exe")
+    $candidates += @(Get-ItemProperty -Path 'HKCU:\Software\Python\PythonCore\3.*\InstallPath' -ErrorAction SilentlyContinue |
+        Select-Object -ExpandProperty ExecutablePath -ErrorAction SilentlyContinue)
     $candidates += @(Get-Command python.exe,python3.exe -CommandType Application -All -ErrorAction SilentlyContinue |
         Where-Object { $_.Source -notlike '*\Microsoft\WindowsApps\*' } |
         Select-Object -ExpandProperty Source)
@@ -82,7 +85,7 @@ try {
     $env:NoDefaultCurrentDirectoryInExePath = '1'
     $env:Path = "$env:WINDIR\System32\OpenSSH;$previousPath"
     Write-Host 'Downloading and checking Kalai for Windows...'
-    Get-KalaiFile 'https://nhannpl.github.io/kalai-setup/kalai.pyz' "$work\kalai.pyz" '127754c1c8737f4a248ca15061c7614db4ecca9130d050f0571114a51f63b014'
+    Get-KalaiFile 'https://nhannpl.github.io/kalai-setup/kalai.pyz?v=94648112dbb2' "$work\kalai.pyz" '94648112dbb2b03f65f8eccbf274a1c4046107b19383bf92d415982f332a7074'
     $python = Find-KalaiPython
     $tailscale = Find-KalaiTailscale
     $ssh = Test-KalaiSSH
