@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Kalai · Guest setup</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f6f0;color:#132e29;margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main,header,footer{width:min(740px,90%);margin:auto}header,footer,.row,.tabs{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:30px 0 23px;border-bottom:1px solid #cdd6cd;font-weight:700;letter-spacing:-.6px;font-size:22px}
+.brand{display:flex;gap:10px;align-items:center}.eyebrow{font:600 11px monospace;letter-spacing:1.7px;color:#497468;text-transform:uppercase}
+h1{margin:clamp(36px,7vh,72px) 0 12px;font-size:clamp(36px,7vw,58px);line-height:1.08;letter-spacing:-.055em;font-weight:650}
+p{margin:0;color:#475d57;max-width:640px}h2{font-size:20px;letter-spacing:-.4px;margin:28px 0 12px}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;cursor:pointer;padding:10px 17px;color:inherit;background:none}button:focus-visible,a:focus-visible{outline:3px solid #ed9656;outline-offset:3px}
+.tabs{justify-content:start;margin:28px 0 12px;gap:4px;flex-wrap:wrap}.tabs button[aria-pressed=true]{background:#dbe8dd}.tabs button:hover{background:#e3eae3}
+.panel{border-radius:17px;background:#10382f;padding:20px 22px;color:#fff;box-shadow:0 12px 30px #14383110}
+.row{flex-wrap:wrap;font-size:14px}.panel button{background:#baf28e;color:#113629}.panel button:hover{background:#d4ffaf}
+pre{border-top:1px solid #426259;color:#e3f3ec;margin:16px 0 0;padding:16px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace}
+.panel p{color:#deede5}small{display:block;margin-top:12px;color:#526760}ol{padding:0;list-style:none;counter-reset:step}
+li{display:flex;align-items:flex-start;margin:14px 0;gap:12px;color:#334e45}li:before{counter-increment:step;content:counter(step);font:600 13px/26px monospace;text-align:center;flex:0 0 26px;background:#e2e9de;border-radius:50%}
+footer{border-top:1px solid #cdd6cd;margin-top:36px;padding:22px 0 32px;color:#526760;font-size:13px;flex-wrap:wrap}a{color:inherit;text-underline-offset:3px}
+[hidden]{display:none!important}@media(max-width:520px){.panel{padding:16px}.tabs button{padding:9px 12px}.row button{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#123b30"/><path d="M9 7v18m14-18-12 9 12 9" fill="none" stroke="#baf28e" stroke-width="3.5"/></svg>Kalai</div><div class="eyebrow">Guest setup</div></header>
+<main>
+<h1>Connect to Kalai</h1>
+<p>One command sets up your computer for private chats with the IOTA. It checks for Python, OpenSSH and Tailscale and asks before installing anything missing.</p>
+<section id="invite">
+<h2>Start with your host’s setup link</h2>
+<div class="panel"><p>Open the complete link your host sent you to see your command. If you only have a Tailscale invitation, ask your host for the Kalai setup link too.</p></div>
+</section>
+<section id="ready" hidden>
+<div class="tabs" aria-label="Operating system" role="group"><button data-os="windows">Windows</button><button data-os="mac">macOS</button><button data-os="linux">Linux</button></div>
+<div class="panel">
+<div class="row"><strong id="where"></strong><button id="copy" aria-live="polite">Copy command</button></div>
+<pre id="command" tabindex="0"></pre>
+</div>
+<small id="support"></small>
+</section>
+<h2>What happens next</h2>
+<ol>
+<li><span>Run the command in a regular terminal. Approve any installation prompts, sign in to Tailscale and accept your host’s device invitation.</span></li>
+<li><span>Send your host the public line that starts with <code>ssh-ed25519</code>. Keep the terminal open while they confirm your fingerprint.</span></li>
+<li><span>Save your assigned key file in Downloads. Enter your seat number, then press Enter to import the key. Remove the downloaded copy once connected.</span></li>
+</ol>
+<p>Keep your private keys on your computer. This page never asks for a password or an access key.</p>
+</main>
+<footer><span>Kalai · Private inference over SSH</span><a href="https://github.com/nhannpl/kalai-setup" rel="noreferrer">Review the installer on GitHub ↗</a></footer>
+<script>
+const commands = {"unix": "(f=$(mktemp) || exit 1; trap 'rm -f \"$f\"' EXIT; if command -v curl >/dev/null; then curl -qfsSL 'https://nhannpl.github.io/kalai-setup/install.sh' -o \"$f\"; else wget -qO \"$f\" 'https://nhannpl.github.io/kalai-setup/install.sh'; fi && printf '%s  %s\\n' '175f3f1a568c92981721e44cb8683070505df63b1eabeff29c7fae5ba5aee9fd' \"$f\" | (if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi) && bash \"$f\" '@TARGET@')", "windows": "& { $b=(New-Object Net.WebClient).DownloadData('https://nhannpl.github.io/kalai-setup/install.ps1'); if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-','') -ne '9a4cce1f4e9afca67cbdb96ee7e6e43821eba3599589c0db4931390372365289') { throw 'Installer checksum failed' }; & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($b))) -Target '@TARGET@' }"};
+const target = location.hash.slice(1);
+const get = id => document.getElementById(id);
+const valid = /^100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.\d{1,3}\.\d{1,3},AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{43}$/.test(target)
+    && target.split(',')[0].split('.').every(octet => Number(octet) < 256);
+if(valid){
+  get('invite').hidden=true;
+  get('ready').hidden=false;
+  const tabs=[...document.querySelectorAll('[data-os]')];
+  const choose=os=>{
+    tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.os===os)));
+    get('command').textContent=commands[os==='windows'?'windows':'unix'].replace('@TARGET@',target);
+    get('where').textContent=os==='windows'?'Paste into Windows PowerShell':'Paste into Terminal';
+    get('support').textContent={
+      windows:'Windows 10 or 11 · 64-bit PowerShell · x64 or ARM64',
+      mac:'macOS · Apple silicon or Intel · Your Mac may ask you to allow a VPN extension.',
+      linux:'Debian 12+, Ubuntu 24.04+, Fedora or Arch · Requires Bash and curl or wget.'
+    }[os];
+    get('copy').textContent='Copy command';
+  };
+  tabs.forEach(b=>b.onclick=()=>choose(b.dataset.os));
+  choose(/Windows/.test(navigator.userAgent)?'windows':/Mac/.test(navigator.userAgent)?'mac':'linux');
+  get('copy').onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(get('command').textContent);
+      get('copy').textContent='Copied ✓';
+    }catch{
+      const range=document.createRange();range.selectNodeContents(get('command'));
+      const s=window.getSelection();s.removeAllRanges();s.addRange(range);
+      get('copy').textContent='Selected · press Copy';
+    }
+  };
+}
+</script>
+</body>
+</html>
