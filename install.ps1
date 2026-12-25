@@ -85,7 +85,7 @@ try {
     $env:NoDefaultCurrentDirectoryInExePath = '1'
     $env:Path = "$env:WINDIR\System32\OpenSSH;$previousPath"
     Write-Host 'Downloading and checking Kalai for Windows...'
-    Get-KalaiFile 'https://nhannpl.github.io/kalai-setup/kalai.pyz?v=94648112dbb2' "$work\kalai.pyz" '94648112dbb2b03f65f8eccbf274a1c4046107b19383bf92d415982f332a7074'
+    Get-KalaiFile 'https://nhannpl.github.io/kalai-setup/kalai.pyz?v=7adc3f57bcf9' "$work\kalai.pyz" '7adc3f57bcf9d93e25a5810451a4d11a7cf71b040f6f6b69bd55ea7ca2265d33'
     $python = Find-KalaiPython
     $tailscale = Find-KalaiTailscale
     $ssh = Test-KalaiSSH

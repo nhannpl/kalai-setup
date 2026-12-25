@@ -106,7 +106,7 @@ target=${1:-}
 work=$(mktemp -d "${TMPDIR:-/tmp}/kalai.XXXXXXXX")
 trap 'rm -f -- "$work/kalai.pyz" "$work/python.pkg" "$work/tailscale.pkg" "$work/tailscale.deb"; rmdir "$work"' EXIT
 printf 'Downloading and checking Kalai for %s...\n' "$os"
-download 'https://nhannpl.github.io/kalai-setup/kalai.pyz?v=94648112dbb2' "$work/kalai.pyz" '94648112dbb2b03f65f8eccbf274a1c4046107b19383bf92d415982f332a7074'
+download 'https://nhannpl.github.io/kalai-setup/kalai.pyz?v=7adc3f57bcf9' "$work/kalai.pyz" '7adc3f57bcf9d93e25a5810451a4d11a7cf71b040f6f6b69bd55ea7ca2265d33'
 probe
 if [ "$target" = --verify ]; then
     printf 'Client verified. Missing prerequisites (%s): %s\n' "${#missing[@]}" "${missing[*]-}"

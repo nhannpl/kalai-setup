@@ -22,6 +22,9 @@ pre{border-top:1px solid #426259;color:#e3f3ec;margin:16px 0 0;padding:16px 0 0;
 li{display:flex;align-items:flex-start;margin:14px 0;gap:12px;color:#334e45}li:before{counter-increment:step;content:counter(step);font:600 13px/26px monospace;text-align:center;flex:0 0 26px;background:#e2e9de;border-radius:50%}
 footer{border-top:1px solid #cdd6cd;margin-top:36px;padding:22px 0 32px;color:#526760;font-size:13px;flex-wrap:wrap}a{color:inherit;text-underline-offset:3px}
 [hidden]{display:none!important}@media(max-width:520px){.panel{padding:16px}.tabs button{padding:9px 12px}.row button{width:100%}}
+.steps{margin:22px 0 0;border:1px solid #cdd6cd;padding:18px;border-radius:14px}
+.steps strong{display:block;margin-bottom:5px}.steps p{font-size:15px}.steps a{color:#145140;font-weight:600}
+#pass{padding:0;text-decoration:underline;font-size:14px;margin:12px 0;display:inline-block}
 </style>
 </head>
 <body>
@@ -34,15 +37,26 @@ footer{border-top:1px solid #cdd6cd;margin-top:36px;padding:22px 0 32px;color:#5
 <div class="panel"><p>Open the complete link your host sent you to see your command. If you only have a Tailscale invitation, ask your host for the Kalai setup link too.</p></div>
 </section>
 <section id="ready" hidden>
+<div id="automatic" class="steps" hidden>
+<strong id="seat"></strong>
+<p>Choose your computer below. The copy button also saves a one-time pass in Downloads. Keep it there while you run the command. It opens Tailscale for you.</p>
+<small id="expiry"></small>
+</div>
 <div class="tabs" aria-label="Operating system" role="group"><button data-os="windows">Windows</button><button data-os="mac">macOS</button><button data-os="linux">Linux</button></div>
 <div class="panel">
 <div class="row"><strong id="where"></strong><button id="copy" aria-live="polite">Copy command</button></div>
 <pre id="command" tabindex="0"></pre>
 </div>
 <small id="support"></small>
+<div id="help" hidden><a id="pass">Download the pass again</a> &nbsp;·&nbsp; <a id="accept" target="_blank" rel="noopener noreferrer">Open Tailscale invitation</a></div>
 </section>
 <h2>What happens next</h2>
-<ol>
+<ol id="autosteps" hidden>
+<li><span>Paste the copied command into a regular terminal and press Enter. Allow the installation and VPN prompts.</span></li>
+<li><span>Sign in to your own Tailscale account and accept the device share. If the browser does not open, use <b>Open Tailscale invitation</b> above.</span></li>
+<li><span>Kalai registers this computer and opens chat automatically. After connecting, delete the downloaded pass and use the local command printed in your terminal next time.</span></li>
+</ol>
+<ol id="manual">
 <li><span>Run the command in a regular terminal. Approve any installation prompts, sign in to Tailscale and accept your host’s device invitation.</span></li>
 <li><span>Send your host the public line that starts with <code>ssh-ed25519</code>. Keep the terminal open while they confirm your fingerprint.</span></li>
 <li><span>Save your assigned key file in Downloads. Enter your seat number, then press Enter to import the key. Remove the downloaded copy once connected.</span></li>
@@ -51,33 +65,68 @@ footer{border-top:1px solid #cdd6cd;margin-top:36px;padding:22px 0 32px;color:#5
 </main>
 <footer><span>Kalai · Private inference over SSH</span><a href="https://github.com/nhannpl/kalai-setup" rel="noreferrer">Review the installer on GitHub ↗</a></footer>
 <script>
-const commands = {"unix": "(f=$(mktemp) || exit 1; trap 'rm -f \"$f\"' EXIT; if command -v curl >/dev/null; then curl -qfsSL 'https://nhannpl.github.io/kalai-setup/install.sh?v=ec97137717b5' -o \"$f\"; else wget -qO \"$f\" 'https://nhannpl.github.io/kalai-setup/install.sh?v=ec97137717b5'; fi && printf '%s  %s\\n' 'ec97137717b531bb1e6dcf48687aa6f0acf15f6a9a25fea50889dccb0075b9b5' \"$f\" | (if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi) && bash \"$f\" '@TARGET@')", "windows": "& { $b=(New-Object Net.WebClient).DownloadData('https://nhannpl.github.io/kalai-setup/install.ps1?v=cf26b46e9a65'); if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-','') -ne 'cf26b46e9a653be98dd7a574827a5a85a9dac56ef7e07bed1b601a729cd812ba') { throw 'Installer checksum failed' }; & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($b))) -Target '@TARGET@' }"};
+const commands = {"unix": "(f=$(mktemp) || exit 1; trap 'rm -f \"$f\"' EXIT; if command -v curl >/dev/null; then curl -qfsSL 'https://nhannpl.github.io/kalai-setup/install.sh?v=164322186656' -o \"$f\"; else wget -qO \"$f\" 'https://nhannpl.github.io/kalai-setup/install.sh?v=164322186656'; fi && printf '%s  %s\\n' '16432218665698b64d2937c9e04e921e4096e203962e95d28d40d9a7109e8a3b' \"$f\" | (if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi) && bash \"$f\" '@TARGET@')", "windows": "& { $b=(New-Object Net.WebClient).DownloadData('https://nhannpl.github.io/kalai-setup/install.ps1?v=61b8fb6281e0'); if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-','') -ne '61b8fb6281e0fbd3b6327d713011b8bdc19a27721d563554338359eb39598937') { throw 'Installer checksum failed' }; & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($b))) -Target '@TARGET@' }"};
 let target = '';
 try { target = decodeURIComponent(location.hash.slice(1)); } catch { /* Invalid link */ }
 const get = id => document.getElementById(id);
+let joining = null;
+const original = target;
+if(target.startsWith('join.')){
+  target='';
+  try{
+    const parts=original.split('.');
+    if(parts.length!==3 || !/^[0-9a-f]{24}$/.test(parts[1]) || !/^[A-Za-z0-9_-]{1,2800}$/.test(parts[2])) throw Error();
+    const raw=atob(parts[2].replace(/-/g,'+').replace(/_/g,'/'));
+    const data=JSON.parse(raw);
+    if(![2,3].includes(data.seat) || !Number.isSafeInteger(data.expires) || typeof data.target!=='string'
+      || !/^https:\/\/login\.tailscale\.com\/admin\/invite\/[A-Za-z0-9_-]{8,250}$/.test(data.share)
+      || !/^[A-Za-z0-9_-]{43}$/.test(data.ticket)) throw Error();
+    if(data.expires*1000<=Date.now()) throw Error();
+    joining={data,raw,id:parts[1]};target=data.target;
+  }catch{
+    get('invite').querySelector('h2').textContent='This setup link is expired or incomplete';
+    get('invite').querySelector('p').textContent='Ask your host for a fresh invitation. If you already set up this computer, use the installed Kalai command.';
+  }
+}
 const valid = /^100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.\d{1,3}\.\d{1,3},AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{43}$/.test(target)
     && target.split(',')[0].split('.').every(octet => Number(octet) < 256);
 if(valid){
   get('invite').hidden=true;
   get('ready').hidden=false;
+  if(joining){
+    const {id,data,raw}=joining;
+    get('automatic').hidden=false;
+    get('manual').hidden=true;
+    get('autosteps').hidden=false;
+    get('help').hidden=false;
+    get('seat').textContent='Seat '+data.seat+' · One computer only';
+    get('expiry').textContent='Private link. Do not forward. Set up by '+new Date(data.expires*1000).toLocaleString()+'.';
+    get('accept').href=data.share;
+    get('pass').href=URL.createObjectURL(new Blob([raw],{type:'text/plain;charset=utf-8'}));
+    get('pass').download='Kalai-'+id+'.txt';
+  }
   const tabs=[...document.querySelectorAll('[data-os]')];
   const choose=os=>{
     tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.os===os)));
-    get('command').textContent=commands[os==='windows'?'windows':'unix'].replace('@TARGET@',target);
+    get('command').textContent=commands[os==='windows'?'windows':'unix'].replace('@TARGET@',target+(joining?','+joining.id:''));
     get('where').textContent=os==='windows'?'Paste into Windows PowerShell':'Paste into Terminal';
     get('support').textContent={
       windows:'Windows 10 or 11 · 64-bit PowerShell · x64 or ARM64',
       mac:'macOS · Apple silicon or Intel · Your Mac may ask you to allow a VPN extension.',
       linux:'Debian 12+, Ubuntu 24.04+, Fedora or Arch · Requires Bash and curl or wget.'
     }[os];
-    get('copy').textContent='Copy command';
+    get('copy').textContent=joining?'Copy command & save pass':'Copy command';
   };
   tabs.forEach(b=>b.onclick=()=>choose(b.dataset.os));
   choose(/Windows/.test(navigator.userAgent)?'windows':/Mac/.test(navigator.userAgent)?'mac':'linux');
+  let downloaded=false;
   get('copy').onclick=async()=>{
     try{
-      await navigator.clipboard.writeText(get('command').textContent);
-      get('copy').textContent='Copied ✓';
+      const copied=navigator.clipboard?.writeText(get('command').textContent);
+      if(joining && !downloaded){get('pass').click();downloaded=true;}
+      if(!copied) throw Error();
+      await copied;
+      get('copy').textContent=joining?'Copied · check Downloads':'Copied ✓';
     }catch{
       const range=document.createRange();range.selectNodeContents(get('command'));
       const s=window.getSelection();s.removeAllRanges();s.addRange(range);
